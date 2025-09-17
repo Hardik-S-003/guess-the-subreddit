@@ -21,16 +21,33 @@ export const useGame = () => {
   // Load initial batch
   const loadBatch = useCallback(async () => {
     try {
+      console.log('🚀 Starting to load questions batch');
       setGameState(prev => ({ ...prev, gameState: 'loading' }));
       setError(null);
       
-      const response = await fetch('/api/getBatch');
+      console.log('📡 Sending request to /api/getBatch');
+      const response = await fetch('/api/getBatch', {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      console.log('📥 Response received:', response.status, response.statusText);
+      
       if (!response.ok) {
-        throw new Error(`Failed to fetch batch: ${response.status}`);
+        console.error('❌ Response not OK:', response.status, response.statusText);
+        const errorText = await response.text();
+        console.error('Error response body:', errorText);
+        throw new Error(`Failed to fetch batch: ${response.status} - ${errorText || response.statusText}`);
       }
       
       const questions: Question[] = await response.json();
+      console.log(`✅ Received ${questions.length} questions`);
+      
       if (!questions.length) {
+        console.error('❌ No questions in response');
         throw new Error('No questions received');
       }
 
@@ -104,6 +121,26 @@ export const useGame = () => {
     }));
     loadBatch();
   }, [loadBatch]);
+
+  // Test connectivity to the API
+  useEffect(() => {
+    const testApiConnection = async () => {
+      try {
+        console.log('🔍 Testing API connection with /api/ping');
+        const response = await fetch('/api/ping');
+        if (response.ok) {
+          const data = await response.json();
+          console.log('✅ API ping successful:', data);
+        } else {
+          console.error('❌ API ping failed:', response.status, response.statusText);
+        }
+      } catch (error) {
+        console.error('❌ API connection test failed:', error);
+      }
+    };
+    
+    testApiConnection();
+  }, []);
 
   // Initialize on mount
   useEffect(() => {

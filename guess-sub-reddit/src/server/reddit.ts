@@ -17,11 +17,13 @@ class RedditAPI {
   private readonly subredditPool: string[];
 
   constructor() {
-    this.clientId = process.env.REDDIT_CLIENT_ID!;
-    this.clientSecret = process.env.REDDIT_CLIENT_SECRET!;
-    this.userAgent = process.env.REDDIT_USER_AGENT!;
-    this.subredditPool = (process.env.SUBREDDIT_POOL || 'pics,aww,mildlyinteresting').split(',');
+    // Use environment variables if available, otherwise use hardcoded values for competition
+    this.clientId = process.env.REDDIT_CLIENT_ID || 'xbQ-xa-ABP_wOkFLBGMAJg';
+    this.clientSecret = process.env.REDDIT_CLIENT_SECRET || 'HBxLmCsl0JTWCnYP-3XT0sN8S8gdjA';
+    this.userAgent = process.env.REDDIT_USER_AGENT || 'guess-subredit-game/1.0.0 (by u/LumpyArgument5797)';
+    this.subredditPool = (process.env.SUBREDDIT_POOL || 'pics,aww,mildlyinteresting,food,space,art').split(',');
 
+    // Validation still needed, but now it should always pass with the hardcoded values
     if (!this.clientId || !this.clientSecret || !this.userAgent) {
       throw new Error('Missing required Reddit API environment variables');
     }

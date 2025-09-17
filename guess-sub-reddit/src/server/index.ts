@@ -1,5 +1,16 @@
+import { createServer } from '@devvit/web/server';
+import express from 'express';
 import { redditAPI } from './reddit.js';
 import { Question } from '../shared/types/game.js';
+
+// Create Express app
+const app = express();
+
+// Add JSON middleware
+app.use(express.json());
+
+// Create the web server with Express
+const server = createServer(app);
 
 // Simple in-memory cache with TTL
 interface CacheEntry {
@@ -33,7 +44,7 @@ class QuestionCache {
 
 const questionCache = new QuestionCache();
 
-export async function getBatch(): Promise<Question[]> {
+async function getBatch(): Promise<Question[]> {
   try {
     // Try cache first
     const cached = questionCache.get();
@@ -85,7 +96,7 @@ export async function getBatch(): Promise<Question[]> {
   }
 }
 
-export async function getQuestion(): Promise<Question | null> {
+async function getQuestion(): Promise<Question | null> {
   try {
     const batch = await getBatch();
     // Since we check batch.length, we know batch[0] exists and is a Question
@@ -97,9 +108,71 @@ export async function getQuestion(): Promise<Question | null> {
 }
 
 // Health check endpoint
-export async function healthCheck(): Promise<{ status: string; timestamp: number }> {
+async function healthCheck(): Promise<{ status: string; timestamp: number }> {
   return {
     status: 'ok',
     timestamp: Date.now()
   };
 }
+
+// Middleware to log all requests
+app.use((req, _res, next) => {
+  console.log(`🔍 [${new Date().toISOString()}] ${req.method} ${req.path}`);
+  next();
+});
+
+// Set up API endpoints
+app.get('/api/getBatch', async (_req, res) => {
+  try {
+    console.log('📝 /api/getBatch endpoint called');
+    
+    const questions = await getBatch();
+    console.log(`📝 getBatch returned ${questions.length} questions`);
+    
+    res.json(questions);
+    console.log('📝 Response sent successfully');
+  } catch (error) {
+    console.error('❌ API Error in getBatch endpoint:', error);
+    res.status(500).json({ error: 'Failed to fetch questions', message: String(error) });
+  }
+});
+
+app.get('/api/getQuestion', async (_req, res) => {
+  try {
+    console.log('📝 /api/getQuestion endpoint called');
+    const question = await getQuestion();
+    res.json(question);
+  } catch (error) {
+    console.error('❌ API Error in getQuestion endpoint:', error);
+    res.status(500).json({ error: 'Failed to fetch question' });
+  }
+});
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    console.log('📝 /api/health endpoint called');
+    const health = await healthCheck();
+    console.log('📝 Health check returned:', health);
+    res.json(health);
+  } catch (error) {
+    console.error('❌ API Error in health endpoint:', error);
+    res.status(500).json({ error: 'Health check failed', message: String(error) });
+  }
+});
+
+// Extra simple endpoint for testing basic connectivity
+app.get('/api/ping', (_req, res) => {
+  console.log('📝 /api/ping endpoint called');
+  res.json({ pong: true, time: new Date().toISOString() });
+});
+
+// Add initialization logging
+console.log('🚀 Server initializing');
+console.log('📋 API routes registered:');
+console.log('   - /api/getBatch (GET)');
+console.log('   - /api/getQuestion (GET)');
+console.log('   - /api/health (GET)');
+console.log('   - /api/ping (GET)');
+
+// Export the server for Devvit to use
+export default server;
